@@ -16,10 +16,13 @@
   * Quote
   * Mention
 * Works with **custom PDSs**
-  
-## Install
-1. Download the [latest release bluesky.js](https://github.com/ebiggz/firebot-script-bluesky/releases)
-2. Place **bluesky.js** in Firebot's `scripts` folder
-3. Add as a Start Up Script in Firebot (Settings > Scripts > Manage Start Up Scripts)
-4. Configure your Bluesky account in Settings > Integrations > Bluesky (Configure)
+
+## Prerequisites
+- Firebot 5.67 or higher
+
+## Setup
+1. Download the [latest](https://github.com/ebiggz/firebot-script-bluesky/releases/latest) version of `firebot-bluesky.js`
+1. Go to Tools > Plugin Manager in Firebot
+1. Click "Install From File"
+1. Select the `firebot-bluesky.js` file you downloaded
 
