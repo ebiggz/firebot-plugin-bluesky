@@ -1,13 +1,11 @@
-import { Firebot } from "@crowbartools/firebot-custom-scripts-types";
-import { Post } from "@skyware/bot";
+import firebot, { EffectType } from "@crowbartools/firebot-types";
 import { blueskyIntegration } from "../bluesky-integration";
-import { logger } from "../logger";
 
 type DeletePostOnBlueskyData = {
   uri: string;
 };
 
-export const deletePostOnBlueskyEffectType: Firebot.EffectType<DeletePostOnBlueskyData> =
+export const deletePostOnBlueskyEffectType: EffectType<DeletePostOnBlueskyData> =
   {
     definition: {
       id: "ebiggz:delete-post-on-bluesky",
@@ -34,18 +32,24 @@ export const deletePostOnBlueskyEffectType: Firebot.EffectType<DeletePostOnBlues
         const postToDelete = await blueskyIntegration?.bot
           ?.getPost(effect.uri)
           .catch(() => {
-            return null as Post;
+            return null;
           });
 
         if (!postToDelete) {
-          logger.error("Unable to fetch post to delete with URI", effect.uri);
+          firebot.logger.error(
+            "Unable to fetch post to delete with URI",
+            effect.uri,
+          );
           return {
             success: false,
           };
         }
 
         if (postToDelete.author?.did !== blueskyIntegration?.bot?.profile.did) {
-          logger.error("Post to delete is not from your account", effect.uri);
+          firebot.logger.error(
+            "Post to delete is not from your account",
+            effect.uri,
+          );
           return {
             success: false,
           };
@@ -57,7 +61,7 @@ export const deletePostOnBlueskyEffectType: Firebot.EffectType<DeletePostOnBlues
           success: true,
         };
       } catch (error) {
-        logger.error("Error deleting post on Bluesky", error);
+        firebot.logger.error("Error deleting post on Bluesky", error);
         return {
           success: false,
         };

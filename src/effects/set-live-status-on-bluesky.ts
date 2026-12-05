@@ -1,12 +1,11 @@
-import { Firebot } from "@crowbartools/firebot-custom-scripts-types";
+import firebot, { EffectType } from "@crowbartools/firebot-types";
 import { blueskyIntegration } from "../bluesky-integration";
-import { logger } from "../logger";
 
 type SetLiveStatusOnBlueskyData = {
   durationMinutes: number;
 };
 
-export const setLiveStatusOnBlueskyEffectType: Firebot.EffectType<SetLiveStatusOnBlueskyData> =
+export const setLiveStatusOnBlueskyEffectType: EffectType<SetLiveStatusOnBlueskyData> =
   {
     definition: {
       id: "ebiggz:set-live-status-on-bluesky",
@@ -60,7 +59,7 @@ export const setLiveStatusOnBlueskyEffectType: Firebot.EffectType<SetLiveStatusO
           success: success ?? false,
         };
       } catch (error) {
-        logger.error("Error setting live status on Bluesky", error);
+        firebot.logger.error("Error setting live status on Bluesky", error);
         return {
           success: false,
         };

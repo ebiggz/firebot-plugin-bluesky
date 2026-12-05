@@ -1,6 +1,8 @@
-import { IntegrationDefinition } from "@crowbartools/firebot-custom-scripts-types";
 import { BlueskyEvent, BlueskyIntegrationSettings } from "./types";
-import { EventSource } from "@crowbartools/firebot-custom-scripts-types/types/modules/event-manager";
+import {
+  EventSource,
+  IntegrationDefinition,
+} from "@crowbartools/firebot-types";
 
 export const BLUESKY_INTEGRATION_ID = "ebiggz:bluesky";
 

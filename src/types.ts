@@ -1,5 +1,3 @@
-import { Profile } from "@skyware/bot";
-
 export type BlueskyIntegrationSettings = {
   account: {
     username: string;
@@ -29,7 +27,7 @@ export declare namespace At {
   /** CID string */
   type CID = string;
   /** DID of a user */
-  type DID = `did:${string}`;
+  type DID = `did:${string}:${string}`;
   /** User handle */
   type Handle = string;
   /** URI string */
@@ -50,60 +48,6 @@ export declare namespace At {
       $link: string;
     };
     size: number;
-  }
-
-  /** External embed in a status record */
-  interface StatusRecordEmbedExternal {
-    $type: "app.bsky.embed.external#external";
-    description: string;
-    thumb?: Blob;
-    title: string;
-    uri: string;
-  }
-
-  /** Embed object within a status record */
-  interface StatusRecordEmbed {
-    $type: "app.bsky.embed.external";
-    external: StatusRecordEmbedExternal;
-  }
-
-  /** The raw status record */
-  interface StatusRecord {
-    $type: "app.bsky.actor.status";
-    createdAt: string;
-    durationMinutes?: number;
-    embed?: StatusRecordEmbed;
-    status: string;
-  }
-
-  /** External view in a status embed */
-  interface StatusEmbedExternalView {
-    uri: string;
-    title: string;
-    description: string;
-    thumb?: string;
-  }
-
-  /** View embed object for a status */
-  interface StatusEmbedView {
-    $type: "app.bsky.embed.external#view";
-    external: StatusEmbedExternalView;
-  }
-
-  /** Profile status object */
-  interface ProfileStatus {
-    uri: Uri;
-    cid: CID;
-    record: StatusRecord;
-    status: string;
-    embed?: StatusEmbedView;
-    expiresAt?: string;
-    isActive: boolean;
-    isDisabled: boolean;
-  }
-
-  interface ProfileWithStatus extends Profile {
-    status?: ProfileStatus;
   }
 }
 
@@ -153,7 +97,7 @@ export namespace AppBskyRichtextFacet {
   /** Facet feature for a URL. The text URL may have been simplified or truncated, but the facet reference should be a complete URL. */
   interface Link {
     [Brand.Type]?: "app.bsky.richtext.facet#link";
-    uri: string;
+    uri: `${string}:${string}`;
   }
   /** Facet feature for mention of another account. The text is usually a handle, including a '@' prefix, but the facet reference is a DID. */
   interface Mention {

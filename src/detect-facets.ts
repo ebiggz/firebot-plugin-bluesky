@@ -66,7 +66,7 @@ export interface DetectFacetsOptions {
  */
 export function detectFacetsWithoutResolution(
   text: string,
-  options?: DetectFacetsOptions
+  options?: DetectFacetsOptions,
 ): { text: string; facets: Array<AppBskyRichtextFacet.Main> } {
   let match;
   const facets: Array<AppBskyRichtextFacet.Main> = [];
@@ -78,7 +78,7 @@ export function detectFacetsWithoutResolution(
       const { index } = match;
 
       text = `${text.slice(0, index)}${label}${text.slice(
-        index + full.length
+        index + full.length,
       )}`;
 
       facets.push({
@@ -86,7 +86,12 @@ export function detectFacetsWithoutResolution(
           byteStart: utf16IndexToUtf8Index(text, index),
           byteEnd: utf16IndexToUtf8Index(text, index + label.length),
         },
-        features: [{ $type: "app.bsky.richtext.facet#link", uri }],
+        features: [
+          {
+            $type: "app.bsky.richtext.facet#link",
+            uri: uri as `${string}:${string}`,
+          },
+        ],
       });
     }
   }
@@ -152,7 +157,12 @@ export function detectFacetsWithoutResolution(
           byteStart: utf16IndexToUtf8Index(text, index.start),
           byteEnd: utf16IndexToUtf8Index(text, index.end),
         },
-        features: [{ $type: "app.bsky.richtext.facet#link", uri }],
+        features: [
+          {
+            $type: "app.bsky.richtext.facet#link",
+            uri: uri as `${string}:${string}`,
+          },
+        ],
       });
     }
     re.lastIndex = 0;
@@ -193,11 +203,11 @@ export function detectFacetsWithoutResolution(
 export async function detectFacetsWithResolution(
   text: string,
   bot: Bot,
-  options?: DetectFacetsOptions
+  options?: DetectFacetsOptions,
 ) {
   const { text: detectedText, facets } = detectFacetsWithoutResolution(
     text,
-    options
+    options,
   );
   for (const facet of facets) {
     for (const feature of facet.features) {

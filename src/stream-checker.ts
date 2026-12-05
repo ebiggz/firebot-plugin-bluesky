@@ -1,4 +1,4 @@
-import { TwitchApi } from "@crowbartools/firebot-custom-scripts-types/types/modules/twitch-api";
+import firebot from "@crowbartools/firebot-types";
 import { TypedEmitter } from "tiny-typed-emitter";
 
 class StreamChecker extends TypedEmitter<{
@@ -6,28 +6,12 @@ class StreamChecker extends TypedEmitter<{
 }> {
   private checkInterval: NodeJS.Timeout | null = null;
 
-  private twitchApi: TwitchApi | null = null;
-
   public isLive: boolean = false;
 
-  constructor() {
-    super();
-  }
-
-  init(api: TwitchApi) {
-    this.twitchApi = api;
-
-    this.startChecking();
-  }
-
   private async checkIfStreamerIsLive(): Promise<boolean> {
-    if (!this.twitchApi) {
-      return false;
-    }
-
     try {
-      this.twitchApi.streams;
-      const stream = await this.twitchApi.streams.getStreamersCurrentStream();
+      const stream =
+        await firebot.twitch.api.streams.getStreamersCurrentStream();
 
       return !!stream;
     } catch (error) {
@@ -35,7 +19,7 @@ class StreamChecker extends TypedEmitter<{
     }
   }
 
-  private startChecking() {
+  public startChecking() {
     if (this.checkInterval) {
       clearInterval(this.checkInterval);
     }

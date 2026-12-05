@@ -1,10 +1,8 @@
-import {
+import firebot, {
   IntegrationController,
   IntegrationData,
   IntegrationEvents,
-  UserAccount,
-} from "@crowbartools/firebot-custom-scripts-types";
-import { EventManager } from "@crowbartools/firebot-custom-scripts-types/types/modules/event-manager";
+} from "@crowbartools/firebot-types";
 import { TypedEmitter } from "tiny-typed-emitter";
 import {
   Bot as BlueskyBot,
@@ -13,7 +11,6 @@ import {
   Post,
   Profile,
 } from "@skyware/bot";
-import { logger } from "./logger";
 import { BLUESKY_INTEGRATION_ID } from "./constants";
 import { At, BlueskyEvent, BlueskyIntegrationSettings } from "./types";
 import { streamChecker } from "./stream-checker";
@@ -52,18 +49,11 @@ class BlueskyIntegration
 
   public bot: BlueskyBot | undefined;
 
-  constructor(
-    private eventManager: EventManager,
-    private streamerAccount: UserAccount,
-  ) {
-    super();
-  }
-
   init(
     linked: boolean,
     integrationData: IntegrationData<BlueskyIntegrationSettings>,
   ): void | PromiseLike<void> {
-    logger.info(
+    firebot.logger.info(
       "Bluesky Integration Initialized",
       integrationData.userSettings?.account?.username,
     );
@@ -74,7 +64,7 @@ class BlueskyIntegration
   onUserSettingsUpdate?(
     integrationData: IntegrationData<BlueskyIntegrationSettings>,
   ) {
-    logger.info(
+    firebot.logger.info(
       "Bluesky Integration settings updated",
       integrationData.userSettings?.account?.username,
     );
@@ -87,7 +77,7 @@ class BlueskyIntegration
       try {
         streamChecker.removeAllListeners();
       } catch (error) {
-        logger.warn("Error removing stream checker listeners", error);
+        firebot.logger.warn("Error removing stream checker listeners", error);
       }
     }
 
@@ -96,7 +86,7 @@ class BlueskyIntegration
     const service = settings?.account?.service ?? "https://bsky.social";
 
     if (!username || !appPassword || !service) {
-      logger.warn("Bluesky Integration account login is missing");
+      firebot.logger.warn("Bluesky Integration account login is missing");
       return;
     }
 
@@ -109,116 +99,96 @@ class BlueskyIntegration
         this.connected = false;
         // this.emit("disconnected", BLUESKY_INTEGRATION_ID);
       }
-      logger.error("Error logging into Bluesky", error);
+      firebot.logger.error("Error logging into Bluesky", error);
       return;
     }
 
     if (!this.connected) {
       this.connected = true;
-      logger.info("Bluesky Integration connected");
+      firebot.logger.info("Bluesky Integration connected");
       //   this.emit("connected", BLUESKY_INTEGRATION_ID);
     }
 
     const followListener: FollowEventHandler = (event) => {
-      logger.info("Bluesky follow event", event.user.handle);
+      firebot.logger.info("Bluesky follow event", event.user.handle);
 
-      this.eventManager.triggerEvent(
-        BLUESKY_INTEGRATION_ID,
-        BlueskyEvent.Follow,
-        {
-          ...this.getUserProfileMetadata(event.user, "blueskyUser"),
-        },
-      );
+      firebot.events.trigger(BLUESKY_INTEGRATION_ID, BlueskyEvent.Follow, {
+        ...this.getUserProfileMetadata(event.user, "blueskyUser"),
+      });
     };
 
     this.bot.removeListener("follow", followListener);
     this.bot.on("follow", followListener);
 
     const likeListener: LikeEventHandler = (event) => {
-      logger.info("Bluesky like event", event.user.handle, event.subject.uri);
+      firebot.logger.info(
+        "Bluesky like event",
+        event.user.handle,
+        event.subject.uri,
+      );
 
       if (!this.isPost(event.subject)) {
         return;
       }
 
-      this.eventManager.triggerEvent(
-        BLUESKY_INTEGRATION_ID,
-        BlueskyEvent.Like,
-        {
-          ...this.getUserProfileMetadata(event.user, "blueskyUser"),
-          ...this.getPostMetadata(event.subject, "blueskyPost"),
-        },
-      );
+      firebot.events.trigger(BLUESKY_INTEGRATION_ID, BlueskyEvent.Like, {
+        ...this.getUserProfileMetadata(event.user, "blueskyUser"),
+        ...this.getPostMetadata(event.subject, "blueskyPost"),
+      });
     };
 
     this.bot.removeListener("like", likeListener);
     this.bot.on("like", likeListener);
 
     const replyListener: ReplyEventHandler = async (post) => {
-      logger.info("Bluesky reply event", post.author.handle, post.text);
+      firebot.logger.info("Bluesky reply event", post.author.handle, post.text);
 
       const parent = await post.fetchParent();
-      this.eventManager.triggerEvent(
-        BLUESKY_INTEGRATION_ID,
-        BlueskyEvent.Reply,
-        {
-          ...this.getPostMetadata(post, "blueskyPost"),
-          ...(parent ? this.getPostMetadata(parent, "blueskyParentPost") : {}),
-        },
-      );
+      firebot.events.trigger(BLUESKY_INTEGRATION_ID, BlueskyEvent.Reply, {
+        ...this.getPostMetadata(post, "blueskyPost"),
+        ...(parent ? this.getPostMetadata(parent, "blueskyParentPost") : {}),
+      });
     };
 
     this.bot.removeListener("reply", replyListener);
     this.bot.on("reply", replyListener);
 
     const repostListener: RepostEventHandler = (event) => {
-      logger.info("Bluesky repost event", event.user.handle);
+      firebot.logger.info("Bluesky repost event", event.user.handle);
 
-      this.eventManager.triggerEvent(
-        BLUESKY_INTEGRATION_ID,
-        BlueskyEvent.Repost,
-        {
-          ...this.getUserProfileMetadata(event.user, "blueskyUser"),
-          ...this.getPostMetadata(event.post, "blueskyPost"),
-        },
-      );
+      firebot.events.trigger(BLUESKY_INTEGRATION_ID, BlueskyEvent.Repost, {
+        ...this.getUserProfileMetadata(event.user, "blueskyUser"),
+        ...this.getPostMetadata(event.post, "blueskyPost"),
+      });
     };
 
     this.bot.removeListener("repost", repostListener);
     this.bot.on("repost", repostListener);
 
     const mentionListener: MentionEventHandler = (post) => {
-      this.eventManager.triggerEvent(
-        BLUESKY_INTEGRATION_ID,
-        BlueskyEvent.Mention,
-        {
-          ...this.getPostMetadata(post, "blueskyPost"),
-        },
-      );
+      firebot.events.trigger(BLUESKY_INTEGRATION_ID, BlueskyEvent.Mention, {
+        ...this.getPostMetadata(post, "blueskyPost"),
+      });
     };
 
     this.bot.removeListener("mention", mentionListener);
     this.bot.on("mention", mentionListener);
 
     const quoteListener: QuoteEventHandler = async (post) => {
-      logger.info("Bluesky quote event", post.author.handle, post.text);
+      firebot.logger.info("Bluesky quote event", post.author.handle, post.text);
 
-      if (!post.embed?.isRecord()) {
+      if (!post.embed?.isRecord() || !post.embed?.record?.uri) {
         return;
       }
 
-      const quotedPost = await this.bot.getPost(post.embed.record.uri);
+      const quotedPost = await this.bot?.getPost(post.embed.record.uri);
 
-      this.eventManager.triggerEvent(
-        BLUESKY_INTEGRATION_ID,
-        BlueskyEvent.Quote,
-        {
-          ...this.getPostMetadata(post, "blueskyPost"),
-          ...(quotedPost
-            ? this.getPostMetadata(quotedPost, "blueskyQuotedPost")
-            : {}),
-        },
-      );
+      firebot.events.trigger(BLUESKY_INTEGRATION_ID, BlueskyEvent.Quote, {
+        ...this.getPostMetadata(post, "blueskyPost"),
+        ...(quotedPost
+          ? this.getPostMetadata(quotedPost, "blueskyQuotedPost")
+          : {}),
+      });
     };
 
     this.bot.removeListener("quote", quoteListener);
@@ -274,12 +244,14 @@ class BlueskyIntegration
 
   async setLiveStatus(durationMinutes: number): Promise<boolean> {
     if (!this.bot || !this.connected) {
-      logger.error("Cannot set live status: not connected to Bluesky");
+      firebot.logger.error("Cannot set live status: not connected to Bluesky");
       return false;
     }
 
-    if (!this.streamerAccount?.loggedIn) {
-      logger.error("Cannot set live status: streamer account not logged in");
+    if (!firebot.accounts.streamer?.loggedIn) {
+      firebot.logger.error(
+        "Cannot set live status: streamer account not logged in",
+      );
       return false;
     }
 
@@ -289,7 +261,7 @@ class BlueskyIntegration
         | undefined;
 
       // Upload the avatar as thumbnail if available
-      const avatarUrl = this.streamerAccount?.avatar;
+      const avatarUrl = firebot.accounts.streamer?.avatar;
       if (avatarUrl) {
         try {
           const avatarResponse = await fetch(avatarUrl);
@@ -310,7 +282,7 @@ class BlueskyIntegration
             }
           }
         } catch (uploadError) {
-          logger.warn(
+          firebot.logger.warn(
             "Failed to upload avatar for live status thumbnail",
             uploadError,
           );
@@ -324,8 +296,8 @@ class BlueskyIntegration
             external: {
               $type: "app.bsky.embed.external#external",
               title: "Twitch",
-              description: `${this.streamerAccount?.displayName ?? this.streamerAccount?.username ?? "Streamer"} is live on Twitch!`,
-              uri: `https://www.twitch.tv/${this.streamerAccount?.username ?? ""}`,
+              description: `${firebot.accounts.streamer?.displayName ?? firebot.accounts.streamer?.username ?? "Streamer"} is live on Twitch!`,
+              uri: `https://www.twitch.tv/${firebot.accounts.streamer?.username ?? ""}`,
               thumb: {
                 $type: "blob",
                 ref: thumbBlob.ref,
@@ -346,26 +318,26 @@ class BlueskyIntegration
         "self",
       );
 
-      logger.info(`Set live status on Bluesky for ${durationMinutes} minutes`);
+      firebot.logger.info(
+        `Set live status on Bluesky for ${durationMinutes} minutes`,
+      );
       return true;
     } catch (error) {
-      logger.error("Error setting live status on Bluesky", error);
+      firebot.logger.error("Error setting live status on Bluesky", error);
       return false;
     }
   }
 
-  async getLiveStatus(): Promise<At.ProfileStatus | null> {
+  async getLiveStatus() {
     if (!this.bot || !this.connected) {
-      logger.error("Cannot get live status: not connected to Bluesky");
+      firebot.logger.error("Cannot get live status: not connected to Bluesky");
       return null;
     }
 
-    const profileView: At.ProfileWithStatus = await this.bot.agent.get(
-      "app.bsky.actor.getProfile",
-      {
-        params: { actor: asIdentifier(this.bot.profile.did) },
-      },
-    );
+    const profileView = await this.bot.agent.get("app.bsky.actor.getProfile", {
+      params: { actor: asIdentifier(this.bot.profile.did) },
+      as: "json",
+    });
 
     return profileView?.status ?? null;
   }
@@ -383,12 +355,14 @@ class BlueskyIntegration
       hasExpired = now >= expiresAt;
     }
 
-    return liveStatus.isActive && !liveStatus.isDisabled && !hasExpired;
+    return !!liveStatus.isActive && !liveStatus.isDisabled && !hasExpired;
   }
 
   async clearLiveStatus(): Promise<boolean> {
     if (!this.bot || !this.connected) {
-      logger.error("Cannot clear live status: not connected to Bluesky");
+      firebot.logger.error(
+        "Cannot clear live status: not connected to Bluesky",
+      );
       return false;
     }
 
@@ -398,22 +372,13 @@ class BlueskyIntegration
 
       await this.bot.deleteRecord(statusUri);
 
-      logger.info("Cleared live status on Bluesky");
+      firebot.logger.info("Cleared live status on Bluesky");
       return true;
     } catch (error) {
-      logger.error("Error clearing live status on Bluesky", error);
+      firebot.logger.error("Error clearing live status on Bluesky", error);
       return false;
     }
   }
 }
 
-export let blueskyIntegration: BlueskyIntegration | undefined;
-
-export function initBlueskyIntegration(
-  eventManager: EventManager,
-  streamerAccount: UserAccount,
-) {
-  blueskyIntegration = new BlueskyIntegration(eventManager, streamerAccount);
-
-  return blueskyIntegration;
-}
+export let blueskyIntegration = new BlueskyIntegration();
