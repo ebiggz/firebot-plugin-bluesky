@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
-      scriptname: ${{ steps.getinfo.outputs.scriptname }}
+      pluginname: ${{ steps.getinfo.outputs.pluginname }}
       dobuild: ${{ steps.dobuild.outputs.dobuild }}
 
     steps:
@@ -29,7 +29,7 @@ jobs:
         id: version
         run: echo "version=${{ steps.package.outputs.version }}" >> $GITHUB_OUTPUT
 
-      - name: Get script name
+      - name: Get plugin name
         id: getinfo
         run: node ./scripts/get-info.js $GITHUB_OUTPUT
 
@@ -50,10 +50,10 @@ jobs:
       - name: Setup Nodejs
         uses: actions/setup-node@v4
         with:
-          node-version: '20.14.0'
+          node-version: '24.10.0'
 
       - name: Install correct npm version
-        run: npm install -g npm@10.8.1
+        run: npm install -g npm@11.6.1
 
       - name: Install Project Dependencies
         run: npm install
@@ -90,4 +90,4 @@ jobs:
           tag_name: v${{ needs.checkversion.outputs.version }}
           name: Release v${{ needs.checkversion.outputs.version }}
           files: |
-            ./bundles/dist/${{ needs.checkversion.outputs.scriptname }}.js
+            ./bundles/dist/${{ needs.checkversion.outputs.pluginname }}.js

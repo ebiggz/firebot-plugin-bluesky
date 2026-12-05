@@ -1,67 +1,58 @@
-import {
-  Firebot,
-  Integration,
-} from "@crowbartools/firebot-custom-scripts-types";
-import {
-  ReplaceVariableFactory,
-  VariableConfig,
-} from "@crowbartools/firebot-custom-scripts-types/types/modules/replace-variable-factory";
-import { ReplaceVariableManager } from "@crowbartools/firebot-custom-scripts-types/types/modules/replace-variable-manager";
-import {
-  blueskyIntegration,
-  initBlueskyIntegration,
-} from "./bluesky-integration";
+import firebot, { Plugin } from "@crowbartools/firebot-types";
+import { clearLiveStatusOnBlueskyEffectType } from "./effects/clear-live-status-on-bluesky";
+import { deletePostOnBlueskyEffectType } from "./effects/delete-post-on-bluesky";
+import { likePostOnBlueskyEffectType } from "./effects/like-post-on-bluesky";
+import { postToBlueskyEffectType } from "./effects/post-to-bluesky";
+import { setLiveStatusOnBlueskyEffectType } from "./effects/set-live-status-on-bluesky";
+import { blueskyIntegration } from "./bluesky-integration";
 import {
   BLUESKY_EVENT_SOURCE,
   BLUESKY_INTEGRATION_DEFINITION,
-  BLUESKY_INTEGRATION_ID,
 } from "./constants";
-import { blueskyEffectTypes } from "./effects";
-import { initLogger } from "./logger";
-import { BlueskyEvent, BlueskyIntegrationSettings } from "./types";
+import { blueskyVariables } from "./variables/bluesky-variables";
 import { streamChecker } from "./stream-checker";
 
-const script: Firebot.CustomScript = {
-  getScriptManifest: () => {
-    return {
-      name: "Bluesky",
-      description:
-        "Enables posting to Bluesky and adds events for follows, likes, replies, and reposts.\n\nOnce installed, head to the Integrations tab in Firebot settings to configure your Bluesky account.",
-      author: "ebiggz",
-      version: "2.4.3",
-      firebotVersion: "5",
-      startupOnly: true,
-    };
+type PluginParams = {};
+
+const plugin: Plugin<PluginParams> = {
+  manifest: {
+    name: "Bluesky",
+    description:
+      "Enables posting to Bluesky and adds events for follows, likes, replies, and reposts.\n\nOnce installed, head to the Integrations tab in Firebot settings to configure your Bluesky account.",
+    icon: {
+      type: "custom",
+      url: "https://upload.wikimedia.org/wikipedia/commons/7/7a/Bluesky_Logo.svg",
+      backgroundColor: "#151D28",
+    },
+    version: "3.0.0",
+    author: "ebiggz",
+    repo: "https://github.com/ebiggz/firebot-plugin-bluesky",
+    tags: ["social", "bluesky", "integration"],
   },
-  getDefaultParameters: () => {
-    return {};
+  parametersSchema: [],
+  registers: {
+    integrations: [
+      {
+        definition: BLUESKY_INTEGRATION_DEFINITION,
+        integration: blueskyIntegration,
+      },
+    ],
+    effects: [
+      clearLiveStatusOnBlueskyEffectType,
+      deletePostOnBlueskyEffectType,
+      likePostOnBlueskyEffectType,
+      postToBlueskyEffectType,
+      setLiveStatusOnBlueskyEffectType,
+    ],
+    variables: blueskyVariables,
+    eventSources: [BLUESKY_EVENT_SOURCE],
   },
-  run: (runRequest) => {
-    initLogger(runRequest.modules.logger);
-    streamChecker.init(runRequest.modules.twitchApi);
+  onLoad: (context) => {
+    firebot.logger.info("Bluesky plugin loaded.");
 
-    runRequest.modules.eventManager.registerEventSource(BLUESKY_EVENT_SOURCE);
-
-    registerBlueskyVariables(
-      runRequest.modules.replaceVariableFactory,
-      runRequest.modules.replaceVariableManager,
-    );
-
-    const integration: Integration<BlueskyIntegrationSettings> = {
-      definition: BLUESKY_INTEGRATION_DEFINITION,
-      integration: initBlueskyIntegration(
-        runRequest.modules.eventManager,
-        runRequest.firebot.accounts.streamer,
-      ),
-    };
-
-    runRequest.modules.integrationManager.registerIntegration(integration);
-
-    for (const effectType of blueskyEffectTypes) {
-      runRequest.modules.effectManager.registerEffect(effectType as any);
-    }
+    streamChecker.startChecking();
   },
-  stop: () => {
+  onUnload: (context) => {
     try {
       streamChecker.removeAllListeners();
       if (blueskyIntegration?.isAutomaticallySyncingLiveStatus) {
@@ -73,99 +64,4 @@ const script: Firebot.CustomScript = {
   },
 };
 
-function registerBlueskyVariables(
-  replaceVariableFactory: ReplaceVariableFactory,
-  replaceVariableManager: ReplaceVariableManager,
-) {
-  const blueskyVariables = [
-    ...buildBlueskyProfileVariables(
-      "blueskyUser",
-      [BlueskyEvent.Follow, BlueskyEvent.Like, BlueskyEvent.Repost],
-      replaceVariableFactory,
-    ),
-    ...buildBlueskyPostVariables(
-      "blueskyPost",
-      [
-        BlueskyEvent.Like,
-        BlueskyEvent.Reply,
-        BlueskyEvent.Repost,
-        BlueskyEvent.Mention,
-        BlueskyEvent.Quote,
-      ],
-      replaceVariableFactory,
-    ),
-    ...buildBlueskyPostVariables(
-      "blueskyParentPost",
-      [BlueskyEvent.Reply],
-      replaceVariableFactory,
-    ),
-    ...buildBlueskyPostVariables(
-      "blueskyQuotedPost",
-      [BlueskyEvent.Quote],
-      replaceVariableFactory,
-    ),
-  ];
-
-  for (const variable of blueskyVariables) {
-    replaceVariableManager.registerReplaceVariable(variable);
-  }
-}
-
-function buildBlueskyProfileVariables(
-  prefix: string,
-  events: BlueskyEvent[],
-  replaceVariableFactory: ReplaceVariableFactory,
-) {
-  const profileProperties: [property: string, description: string][] = [
-    ["Handle", "The user's handle"],
-    ["DisplayName", "The user's display name"],
-    ["AvatarUrl", "The user's avatar URL"],
-    ["Bio", "The user's bio"],
-    ["BannerUrl", "The user's banner URL"],
-    ["Id", "The user's atproto DID"],
-  ];
-  return profileProperties.map(([property, description]) =>
-    replaceVariableFactory.createEventDataVariable(
-      buildBlueskyVariable(`${prefix}${property}`, description, events),
-    ),
-  );
-}
-
-function buildBlueskyPostVariables(
-  prefix: string,
-  events: BlueskyEvent[],
-  replaceVariableFactory: ReplaceVariableFactory,
-) {
-  const postProperties: [property: string, description: string][] = [
-    ["Text", "The post's text"],
-    ["AtUri", "The post's atproto URI"],
-  ];
-  return [
-    ...postProperties.map(([property, description]) =>
-      replaceVariableFactory.createEventDataVariable(
-        buildBlueskyVariable(`${prefix}${property}`, description, events),
-      ),
-    ),
-    ...buildBlueskyProfileVariables(
-      `${prefix}Author`,
-      events,
-      replaceVariableFactory,
-    ),
-  ];
-}
-
-function buildBlueskyVariable(
-  eventProperty: string,
-  description: string,
-  events: BlueskyEvent[],
-): VariableConfig {
-  return {
-    handle: eventProperty,
-    description: description,
-    events: events.map((event) => `${BLUESKY_INTEGRATION_ID}:${event}`),
-    eventMetaKey: eventProperty,
-    type: "text",
-  };
-}
-
-export default script;
+export default plugin;

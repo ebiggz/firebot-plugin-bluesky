@@ -1,26 +1,36 @@
-import { RunRequest, ScriptModules } from "firebot-custom-scripts-types";
-import { ArgumentsOf } from "ts-jest/dist/utils/testing";
-import customScript from "../src/main";
-test("main default export is the custom script", () => {
-  expect(customScript).not.toBeUndefined();
-  expect(customScript.run).not.toBeUndefined();
-  expect(customScript.getScriptManifest).not.toBeUndefined();
-  expect(customScript.getDefaultParameters).not.toBeUndefined();
+import firebot from "@crowbartools/firebot-types";
+import plugin from "../src/main";
+
+jest.mock("@crowbartools/firebot-types", () => ({
+  __esModule: true,
+  default: {
+    logger: {
+      info: jest.fn(),
+    },
+  },
+}));
+
+const mockedFirebot = firebot as unknown as {
+  logger: { info: jest.Mock };
+};
+
+beforeEach(() => {
+  mockedFirebot.logger.info.mockClear();
 });
 
-test("run() calls logger.info with the message", async () => {
-  const mockInfoLog = jest.fn<
-    void,
-    ArgumentsOf<ScriptModules["logger"]["info"]>
-  >();
-  const expectedMessage = "foobar";
-  const runRequest = ({
+test("default export is the plugin definition", () => {
+  expect(plugin).not.toBeUndefined();
+  expect(plugin.manifest).not.toBeUndefined();
+  expect(plugin.onLoad).not.toBeUndefined();
+});
+
+test("onLoad logs the configured message", () => {
+  const expectedMessage = "Bluesky plugin loaded.";
+
+  plugin.onLoad?.({
     parameters: { message: expectedMessage },
-    modules: { logger: { info: mockInfoLog } },
-  } as unknown) as RunRequest<any>;
+  } as Parameters<NonNullable<typeof plugin.onLoad>>[0]);
 
-  await customScript.run(runRequest);
-
-  expect(mockInfoLog.mock.calls.length).toBe(1);
-  expect(mockInfoLog.mock.calls[0][0]).toBe(expectedMessage);
+  expect(mockedFirebot.logger.info).toHaveBeenCalledTimes(1);
+  expect(mockedFirebot.logger.info).toHaveBeenCalledWith(expectedMessage);
 });

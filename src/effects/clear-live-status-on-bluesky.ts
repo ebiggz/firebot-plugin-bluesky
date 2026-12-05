@@ -1,8 +1,7 @@
-import { Firebot } from "@crowbartools/firebot-custom-scripts-types";
+import firebot, { EffectType } from "@crowbartools/firebot-types";
 import { blueskyIntegration } from "../bluesky-integration";
-import { logger } from "../logger";
 
-export const clearLiveStatusOnBlueskyEffectType: Firebot.EffectType<
+export const clearLiveStatusOnBlueskyEffectType: EffectType<
   Record<string, never>
 > = {
   definition: {
@@ -31,7 +30,7 @@ export const clearLiveStatusOnBlueskyEffectType: Firebot.EffectType<
         success: success ?? false,
       };
     } catch (error) {
-      logger.error("Error clearing live status on Bluesky", error);
+      firebot.logger.error("Error clearing live status on Bluesky", error);
       return {
         success: false,
       };

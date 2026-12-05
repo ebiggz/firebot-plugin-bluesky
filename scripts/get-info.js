@@ -20,4 +20,4 @@ const output = (key, value) => {
 const packagePath = path.resolve(root, './package.json');
 const package = JSON.parse(readFileSync(packagePath, 'utf-8'));
 
-output('scriptname', package.scriptOutputName);
+output('pluginname', package.pluginOutputName);

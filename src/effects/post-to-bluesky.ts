@@ -1,8 +1,7 @@
-import { Effects } from "@crowbartools/firebot-custom-scripts-types/types/effects";
-import { Post, PostPayload, PostReference } from "@skyware/bot";
+import firebot, { EffectType } from "@crowbartools/firebot-types";
+import { PostPayload, PostReference } from "@skyware/bot";
 import { blueskyIntegration } from "../bluesky-integration";
 import { detectFacetsWithResolution } from "../detect-facets";
-import { logger } from "../logger";
 
 type PostToBlueskyData = {
   text: string;
@@ -15,10 +14,10 @@ type PostToBlueskyData = {
   replyToPostUri?: string;
 };
 
-export const postToBlueskyEffectType: Effects.EffectType<
+export const postToBlueskyEffectType: EffectType<
   PostToBlueskyData,
-  unknown,
-  { postAtUri: string }
+  unknown
+  // { postAtUri: string }
 > = {
   definition: {
     id: "ebiggz:post-to-bluesky",
@@ -214,14 +213,17 @@ export const postToBlueskyEffectType: Effects.EffectType<
   onTriggerEvent: async ({ effect, trigger }) => {
     const [valid, reason] = validateEffect(effect);
     if (!valid) {
-      logger.debug(`Unable to run Post To Bluesky effect: ${reason}`, effect);
+      firebot.logger.debug(
+        `Unable to run Post To Bluesky effect: ${reason}`,
+        effect,
+      );
       return {
         success: false,
       };
     }
 
     if (blueskyIntegration?.bot == null) {
-      logger.error("Bluesky bot not initialized");
+      firebot.logger.error("Bluesky bot not initialized");
       return {
         success: false,
       };
@@ -261,7 +263,7 @@ export const postToBlueskyEffectType: Effects.EffectType<
           : (trigger?.metadata?.eventData?.blueskyPostAtUri as string);
 
         if (!replyToPostAtUri?.length) {
-          logger.error("No post AT URI to reply to");
+          firebot.logger.error("No post AT URI to reply to");
           return {
             success: false,
           };
@@ -270,11 +272,11 @@ export const postToBlueskyEffectType: Effects.EffectType<
         const replyToPost = await blueskyIntegration?.bot
           ?.getPost(replyToPostAtUri)
           .catch(() => {
-            return null as Post;
+            return null;
           });
 
         if (!replyToPost) {
-          logger.error(
+          firebot.logger.error(
             "Unable to fetch post to reply to with AT URI",
             replyToPostAtUri,
           );
@@ -299,7 +301,7 @@ export const postToBlueskyEffectType: Effects.EffectType<
         },
       };
     } catch (error) {
-      logger.error("Error posting to Bluesky", error);
+      firebot.logger.error("Error posting to Bluesky", error);
       return {
         success: false,
       };

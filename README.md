@@ -22,3 +22,4 @@
 2. Place **bluesky.js** in Firebot's `scripts` folder
 3. Add as a Start Up Script in Firebot (Settings > Scripts > Manage Start Up Scripts)
 4. Configure your Bluesky account in Settings > Integrations > Bluesky (Configure)
+

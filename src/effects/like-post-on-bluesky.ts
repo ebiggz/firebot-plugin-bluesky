@@ -1,11 +1,9 @@
-import { Firebot } from "@crowbartools/firebot-custom-scripts-types";
+import firebot, { EffectType } from "@crowbartools/firebot-types";
 import { BLUESKY_INTEGRATION_ID } from "../constants";
 import { BlueskyEvent } from "../types";
-import { logger } from "../logger";
 import { blueskyIntegration } from "../bluesky-integration";
-import { Post } from "@skyware/bot";
 
-export const likePostOnBlueskyEffectType: Firebot.EffectType<{}> = {
+export const likePostOnBlueskyEffectType: EffectType<{}> = {
   definition: {
     id: "ebiggz:like-post-on-bluesky",
     name: "Like Post On Bluesky",
@@ -35,7 +33,7 @@ export const likePostOnBlueskyEffectType: Firebot.EffectType<{}> = {
         ?.blueskyPostAtUri as string;
 
       if (!postAtUri?.length) {
-        logger.error("No post AT URI to like");
+        firebot.logger.error("No post AT URI to like");
         return {
           success: false,
         };
@@ -44,11 +42,14 @@ export const likePostOnBlueskyEffectType: Firebot.EffectType<{}> = {
       const postToLike = await blueskyIntegration?.bot
         ?.getPost(postAtUri)
         .catch(() => {
-          return null as Post;
+          return null;
         });
 
       if (!postToLike) {
-        logger.error("Unable to fetch post to like with AT URI", postAtUri);
+        firebot.logger.error(
+          "Unable to fetch post to like with AT URI",
+          postAtUri,
+        );
         return {
           success: false,
         };
@@ -59,7 +60,7 @@ export const likePostOnBlueskyEffectType: Firebot.EffectType<{}> = {
         success: true,
       };
     } catch (error) {
-      logger.error("Error liking post on Bluesky", error);
+      firebot.logger.error("Error liking post on Bluesky", error);
       return {
         success: false,
       };
